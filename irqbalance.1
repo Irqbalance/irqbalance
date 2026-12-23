@@ -191,6 +191,33 @@ mask, effectively allowing all CPUs on the system to participate in the IRQ bala
 .B SIGHUP
 Forces a rescan of the available IRQs and system topology.
 
+.SH "THERMAL EVENTS"
+When built with thermal support, irqbalance subscribes to the kernel's thermal
+netlink events and stops assigning IRQs to CPUs that are reported with zero
+performance and zero efficiency. In the kernel, only the Intel Hardware Feedback
+Interface driver (CONFIG_INTEL_HFI_THERMAL) sends these events.
+.PP
+The thermal netlink family is available only in the initial network namespace.
+The provided irqbalance.service sets PrivateNetwork=yes, so the subscription
+fails and irqbalance logs at startup:
+.PP
+.nf
+    thermal: failed to receive messages.
+    Failed to initialize thermal events.
+.fi
+.PP
+With that setting these messages are expected and harmless: thermal events are
+unavailable, but IRQ balancing is not affected.
+.PP
+To use thermal events, the daemon has to run in the initial network namespace,
+for example by setting PrivateNetwork=no in a drop-in file
+.RB ( "systemctl edit irqbalance.service" ).
+PrivateNetwork=yes is set in the provided unit file as a hardening measure, so
+removing it is a local trade-off.
+.PP
+Thermal support can be left out at build time with -Dthermal=disabled (meson) or
+--disable-thermal (configure).
+
 .SH "API"
 irqbalance is able to communicate via socket and return it's current assignment
 tree and setup, as well as set new settings based on sent values. Socket is abstract,
